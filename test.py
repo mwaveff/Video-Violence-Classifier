@@ -124,6 +124,6 @@ if __name__ == '__main__':
     # Використовуйте реальні шляхи, якщо ви тестуєте локально.
     
     # run_single_test("path/to/your/violence_video.mp4")
-    # run_single_test("path/to/your/nonviolence_video.mp4")
+    run_single_test("C:/Test_Videos/V_1.mp4")
     
     print("Будь ласка, запустіть цей файл, вказавши шлях до відео для тестування.")
