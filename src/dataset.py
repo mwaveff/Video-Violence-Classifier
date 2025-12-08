@@ -8,19 +8,16 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 import os
 
-# --- ВАЖЛИВА КОНСТАНТА ---
-NUM_FRAMES = 20 # Залиште 20, якщо це те, що ви використовували у фінальному прогоні
 
-# -------------------------------------------------------------------
-# 1. КЛАС DATADET (ViolenceVideoDataset)
-# -------------------------------------------------------------------
+NUM_FRAMES = 20 
+
+# КЛАС DATADET (ViolenceVideoDataset)
 
 class ViolenceVideoDataset(Dataset):
     def __init__(self, df, frames=NUM_FRAMES, is_train=True):
         self.df = df.reset_index(drop=True)
         self.frames = frames
         
-        # 1. Трансформації для PIL/NumPy (масштабування, обрізка, аугментація)
         if is_train:
             self.spatial_transform = transforms.Compose([
                 transforms.ToPILImage(),
@@ -33,7 +30,6 @@ class ViolenceVideoDataset(Dataset):
                 transforms.Resize((224, 224)),
             ])
         
-        # 2. Фінальна нормалізація
         self.final_transform = transforms.Compose([
             transforms.ToTensor(),
             transforms.Normalize(mean=[0.45, 0.45, 0.45], std=[0.225, 0.225, 0.225])
@@ -54,7 +50,7 @@ class ViolenceVideoDataset(Dataset):
             ret, frame = cap.read()
             if not ret or frame is None: continue 
             
-            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) # BGR -> RGB
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB) 
             frame = self.spatial_transform(frame)
             frame = self.final_transform(frame)
             frames.append(frame)
@@ -74,33 +70,27 @@ class ViolenceVideoDataset(Dataset):
         row = self.df.iloc[idx]
         try:
             video = self.load_video(row.file)
-            # Вихідний формат: (C, T, H, W)
+            # (C, T, H, W)
             return {
                 "video": video.permute(1, 0, 2, 3), 
                 "label": torch.tensor(row.label).long()
             }
         except Exception as e:
-            # Якщо збій при декодуванні, повертаємо None
-            print(f"Помилка обробки відео {row.file}: {e}")
+            print(f"Video processing error {row.file}: {e}")
             return None 
 
     def __len__(self):
         return len(self.df)
 
-# -------------------------------------------------------------------
-# 2. ФУНКЦІЯ COLLATER (custom_collate_fn)
-# -------------------------------------------------------------------
+# ФУНКЦІЯ COLLATER (custom_collate_fn)
 
 def custom_collate_fn(batch):
-    # Фільтрує недійсні (пошкоджені) зразки, які повертають None
     batch = [item for item in batch if item is not None]
     if not batch:
         return None 
     return torch.utils.data.dataloader.default_collate(batch)
 
-# -------------------------------------------------------------------
-# 3. ФУНКЦІЯ ПІДГОТОВКИ DF (Для train.py)
-# -------------------------------------------------------------------
+# ФУНКЦІЯ ПІДГОТОВКИ DF (Для train.py)
 
 def prepare_data(base_path):
     try:
@@ -109,7 +99,7 @@ def prepare_data(base_path):
         total_files = len(non) + len(vio)
         
         if total_files == 0:
-            raise FileNotFoundError("Не знайдено відеофайлів.")
+            raise FileNotFoundError("No video files found.")
         
         label = [0] * len(non) + [1] * len(vio)
         df = pd.DataFrame(zip(non + vio, label), columns=['file', 'label'])
@@ -119,5 +109,5 @@ def prepare_data(base_path):
         return train_df, test_df
         
     except Exception as e:
-        print(f"Критична помилка при підготовці даних: {e}")
+        print(f"Critical error in data preparation: {e}")
         return pd.DataFrame(columns=['file', 'label']), pd.DataFrame(columns=['file', 'label'])

@@ -8,17 +8,15 @@ import torch.nn as nn
 from torchvision import models as torchvision_models
 
 # ІМПОРТ КЛАСУ МОДЕЛІ
-# class CNN_LSTM має бути визначений, тому імпортуємо його
+
 try:
     from src.model import CNN_LSTM as ResNetLSTM 
 except ImportError:
-    # Запасний варіант, якщо model.py не вдалося імпортувати
     class ResNetLSTM(nn.Module):
         # Вставте клас CNN_LSTM сюди, якщо імпорт не працює
         pass
 
-# --- КОНСТАНТИ ТА ТРАНСФОРМАЦІЇ ---
-NUM_FRAMES = 10 # Використовуємо 10, як у вашому останньому тесті
+NUM_FRAMES = 10
 TEST_TRANSFORM = transforms.Compose([
     transforms.ToPILImage(),
     transforms.Resize((224, 224)),
@@ -28,9 +26,8 @@ FINAL_TRANSFORM = transforms.Compose([
     transforms.Normalize(mean=[0.45, 0.45, 0.45], std=[0.225, 0.225, 0.225])
 ])
 
-# -------------------------------------------------------------------
-# 1. ФУНКЦІЯ ПІДГОТОВКИ ВІДЕО
-# -------------------------------------------------------------------
+# ФУНКЦІЯ ПІДГОТОВКИ ВІДЕО
+
 def load_and_transform_single_video(path):
     cap = cv2.VideoCapture(path)
     frames = []
@@ -54,7 +51,7 @@ def load_and_transform_single_video(path):
     cap.release()
     
     if len(frames) == 0:
-        print(f"Помилка: Не вдалося завантажити жодного кадру з {os.path.basename(path)}.")
+        print(f"Error: Failed to load any frames from {os.path.basename(path)}.")
         return None
         
     while len(frames) < NUM_FRAMES:
@@ -64,15 +61,14 @@ def load_and_transform_single_video(path):
     return video_tensor.permute(1, 0, 2, 3).unsqueeze(0)
 
 
-# -------------------------------------------------------------------
-# 2. ФУНКЦІЯ ПРОГНОЗУВАННЯ
-# -------------------------------------------------------------------
+# ФУНКЦІЯ ПРОГНОЗУВАННЯ
+
 def predict_violence(model, video_path):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     video_tensor = load_and_transform_single_video(video_path)
     
     if video_tensor is None:
-        return "Не вдалося обробити відео."
+        return "Unable to process video."
         
     video_tensor = video_tensor.to(device)
     
@@ -83,47 +79,43 @@ def predict_violence(model, video_path):
         _, predicted_class = torch.max(outputs, 1)
 
     if predicted_class.item() == 1:
-        result = "Насильство (Violence)"
+        result = "Violence (Violence)"
     else:
-        result = "Відсутність насильства (Non-Violence)"
+        result = "Absence of violence (Non-Violence))"
         
     confidence = probabilities[0][predicted_class.item()].item() * 100
 
-    return f"Прогноз: {result} з впевненістю {confidence:.2f}%"
+    return f"Forecast: {result} with certainty {confidence:.2f}%"
 
 
-# -------------------------------------------------------------------
-# 3. ФУНКЦІЯ ЗАПУСКУ ТЕСТУВАННЯ
-# -------------------------------------------------------------------
+# ФУНКЦІЯ ЗАПУСКУ ТЕСТУВАННЯ
+
 def run_single_test(video_path, model_weights_path="models/violence_classifier_cnn_lstm_best.safetensors"):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     
-    # 1. Ініціалізація та завантаження моделі
     try:
         model = ResNetLSTM(num_classes=2)
     except NameError:
-        print("🛑 Помилка: Клас ResNetLSTM не визначено або не імпортовано.")
+        print("🛑 Error: ResNetLSTM class not defined or not imported.")
         return
         
     state_dict = load_file(model_weights_path)
     model.load_state_dict(state_dict)
     model.to(device)
-    print("✅ Модель успішно завантажено для тестування.")
+    print("✅ Model successfully loaded for testing.")
 
-    # 2. Прогноз
     result = predict_violence(model, video_path)
-    print(f"\n--- Результат перевірки ---")
-    print(f"Шлях до файлу: {video_path}")
+    print(f"\n--- Verification result ---")
+    print(f"Path to file: {video_path}")
     print(result)
 
-# -------------------------------------------------------------------
-# 4. ПРИКЛАД ВИКОНАННЯ (ДЛЯ ЛОКАЛЬНОГО ТЕСТУВАННЯ)
-# -------------------------------------------------------------------
+
+# ПРИКЛАД ВИКОНАННЯ (ДЛЯ ЛОКАЛЬНОГО ТЕСТУВАННЯ)
+
 if __name__ == '__main__':
-    # 🛑 ЦЕЙ БЛОК ПРАЦЮВАТИМЕ ЛИШЕ, ЯКЩО ВИ ВИЗНАЧИТЕ ПУТІ ДО ФАЙЛІВ
+    # ЦЕЙ БЛОК ПРАЦЮВАТИМЕ ЛИШЕ, ЯКЩО ВИ ВИЗНАЧИТЕ ПУТІ ДО ФАЙЛІВ
     # Використовуйте реальні шляхи, якщо ви тестуєте локально.
     
-    # run_single_test("path/to/your/violence_video.mp4")
     run_single_test("C:/Test_Videos/V_1.mp4")
     
-    print("Будь ласка, запустіть цей файл, вказавши шлях до відео для тестування.")
+    print("Please run this file, specifying the path to the video for testing..")
