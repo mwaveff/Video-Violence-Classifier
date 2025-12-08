@@ -90,7 +90,7 @@ def predict_violence(model, video_path):
 
 # ФУНКЦІЯ ЗАПУСКУ ТЕСТУВАННЯ
 
-def run_single_test(video_path, model_weights_path="models/violence_classifier_cnn_lstm_best.safetensors"):
+def run_single_test(video_path, model_weights_path="models/violence_classifier_cnn_lstm_final.safetensor"):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     
     try:
